@@ -11,7 +11,7 @@
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
         h1, h2 { text-align: center; color: #333; }
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .input-group { margin-bottom: 15px; }
         label { display: block; margin-bottom: 5px; font-weight: bold; }
         input[type="text"], input[type="tel"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
@@ -29,9 +29,21 @@
         .incorrect { background-color: #f8d7da; color: #721c24; }
         .correct-text { color: #28a745; font-weight: bold; }
         .wrong-text { color: #dc3545; font-weight: bold; }
+
+        /* Fixed Print CSS Rules */
         @media print {
-            .no-print { display: none; }
-            .container { box-shadow: none; width: 100%; max-width: 100%; padding: 0; }
+            body { background: white; padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print, .timer { display: none !important; }
+            .container { box-shadow: none; width: 100%; max-width: 100%; padding: 0; margin: 0; }
+            #registration-section, #test-section { display: none !important; }
+            #result-section { display: block !important; }
+            table { width: 100%; page-break-inside: auto; border-collapse: collapse; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th, td { border: 1px solid #000 !important; padding: 8px; }
+            .correct { background-color: #d4edda !important; color: #155724 !important; }
+            .incorrect { background-color: #f8d7da !important; color: #721c24 !important; }
+            .correct-text { color: #28a745 !important; font-weight: bold; }
+            .wrong-text { color: #dc3545 !important; font-weight: bold; }
         }
     </style>
 </head>
@@ -356,6 +368,12 @@ function startTimer() {
     }, 1000);
 }
 
+function getOptionText(item, optChar) {
+    if (optChar === "None") return "Not Answered";
+    const found = item.options.find(o => o.startsWith(optChar));
+    return found ? found : optChar;
+}
+
 function submitTest() {
     clearInterval(timerInterval);
     document.getElementById("timer").style.display = "none";
@@ -370,13 +388,16 @@ function submitTest() {
 
     questionsData.forEach((item, index) => {
         const selectedOpt = document.querySelector(`input[name="q${index}"]:checked`);
-        const userAns = selectedOpt ? selectedOpt.value : "None";
-        const isCorrect = userAns === item.ans;
+        const userAnsVal = selectedOpt ? selectedOpt.value : "None";
+        const isCorrect = userAnsVal === item.ans;
+
+        const userAnsText = getOptionText(item, userAnsVal);
+        const correctAnsText = getOptionText(item, item.ans);
 
         let statusText = "";
         let rowClass = "";
 
-        if (userAns === "None") {
+        if (userAnsVal === "None") {
             unattemptedCount++;
             statusText = "Not Answered";
         } else if (isCorrect) {
@@ -396,8 +417,8 @@ function submitTest() {
         tr.innerHTML = `
             <td>${index + 1}</td>
             <td>${item.q}</td>
-            <td><span class="${userAns === item.ans ? 'correct-text' : (userAns === 'None' ? '' : 'wrong-text')}">${userAns}</span></td>
-            <td><span class="correct-text">${item.ans}</span></td>
+            <td><span class="${userAnsVal === item.ans ? 'correct-text' : (userAnsVal === 'None' ? '' : 'wrong-text')}">${userAnsText}</span></td>
+            <td><span class="correct-text">${correctAnsText}</span></td>
             <td>${statusText}</td>
         `;
         tableBody.appendChild(tr);
