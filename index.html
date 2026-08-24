@@ -49,7 +49,7 @@
             <label for="student-phone">Phone Number (10 Digits):</label>
             <input type="tel" id="student-phone" placeholder="Enter registered phone number">
         </div>
-        <button onclick="startTest()">Start Test</button>
+        <button id="start-btn" onclick="startTest()">Start Test</button>
         <div id="auth-error" class="error-msg"></div>
     </div>
 
@@ -86,7 +86,6 @@
 </div>
 
 <script>
-// --- CONFIGURATION & ALLOWED NUMBERS ---
 const ALLOWED_PHONE_NUMBERS = [
     "9876543210", "9123456789", "8888888888", "8759966414", "8145053046", 
     "7421351001", "7421351004", "7421351009", "7421351016", "7421351025", 
@@ -113,7 +112,6 @@ const firebaseConfig = {
     appId: "1:227743523876:web:c5c1408b8009caf5d764b1"
 };
 
-// Initialize Firebase safely
 let firebaseInitialized = false;
 try {
     if (typeof firebase !== 'undefined' && firebaseConfig.apiKey) {
@@ -121,10 +119,9 @@ try {
         firebaseInitialized = true;
     }
 } catch (e) {
-    console.error("Firebase init failed:", e);
+    console.warn("Firebase initialization skipped:", e);
 }
 
-// --- 100 QUESTIONS DATA ---
 const questionsData = [
     { q: "সিন্ধু সভ্যতার কোন স্থানটি প্রাচীন বন্দরনগরী হিসেবে বিশেষভাবে পরিচিত?", options: ["A) হরপ্পা", "B) লোথাল", "C) কালীবঙ্গান", "D) রাখিগড়ি"], ans: "B" },
     { q: "বৈদিক যুগে ‘সভা’ ও ‘সমিতি’ কী ছিল?", options: ["A) ধর্মীয় গ্রন্থ", "B) রাজনৈতিক প্রতিষ্ঠান", "C) সামরিক বাহিনী", "D) কর আদায়ের পদ্ধতি"], ans: "B" },
@@ -159,7 +156,7 @@ const questionsData = [
     { q: "পশ্চিমবঙ্গের কোন অঞ্চল ‘রাঢ়’ নামে পরিচিত?", options: ["A) উত্তরবঙ্গের পলিমাটি অঞ্চল", "B) পশ্চিমের লালমাটি ও উঁচুনিচু অঞ্চল", "C) সুন্দরবনের বদ্বীপ অঞ্চল", "D) হিমালয় অঞ্চল"], ans: "B" },
     { q: "পশ্চিমবঙ্গের কোন নদী মূলত ভাগীরথীর পশ্চিমতীরের উপনদী?", options: ["A) তিস্তা", "B) ময়ূরাক্ষী", "C) তোর্সা", "D) রায়ডাক"], ans: "B" },
     { q: "ভারতীয় সংবিধানের প্রস্তাবনায় ‘সমাজতান্ত্রিক’ ও ‘ধর্মনিরপেক্ষ’ শব্দ দুটি কোন সংশোধনীর মাধ্যমে যুক্ত হয়?", options: ["A) 24তম", "B) 42তম", "C) 44তম", "D) 52তম"], ans: "B" },
-    { q: "মৌলিক अधिकार নেওয়া হয়েছে—", options: ["A) ব্রিটেন", "B) আমেরিকা", "C) কানাডা", "D) ফ্রান্স"], ans: "B" },
+    { q: "মৌলিক अधिकार নেওয়া হয়েছে—", options: ["A) ব্রিটেন", "B) আমেরিকা", "C) কানাডা", "D) ফ্রান্স"], ans: "B" },
     { q: "রাষ্ট্রপতির অধ্যাদেশ জারি করার ক্ষমতা কোন অনুচ্ছেদে?", options: ["A) Article 72", "B) Article 123", "C) Article 143", "D) Article 213"], ans: "B" },
     { q: "১৪ বছরের কম বয়সী শিশুকে কারখানায় নিয়োগ নিষিদ্ধ—", options: ["A) Article 23", "B) Article 24", "C) Article 25", "D) Article 29"], ans: "B" },
     { q: "ভারতের উপরাষ্ট্রপতি কোন কক্ষের পদাধিকারবলে সভাপতি?", options: ["A) লোকসভা", "B) রাজ্যসভা", "C) বিধানসভা", "D) বিধান পরিষদ"], ans: "B" },
@@ -230,44 +227,51 @@ const questionsData = [
 
 let currentUser = {};
 let timerInterval;
-let totalTime = 90 * 60; // 90 mins in seconds
+let totalTime = 90 * 60;
 
-// --- FUNCTION: START MOCK TEST ---
 function startTest() {
-    const name = document.getElementById("student-name").value.trim();
-    const phone = document.getElementById("student-phone").value.trim();
+    const nameInput = document.getElementById("student-name");
+    const phoneInput = document.getElementById("student-phone");
     const errorDiv = document.getElementById("auth-error");
+
+    const name = nameInput.value.trim();
+    const phone = phoneInput.value.trim();
 
     errorDiv.innerText = "";
 
-    if (name === "" || phone === "") {
+    if (!name || !phone) {
         errorDiv.innerText = "Please fill in all details.";
         return;
     }
 
-    if (!ALLOWED_PHONE_NUMBERS.includes(phone)) {
+    if (!ALLOWED_PHONE_NUMBERS.map(String).includes(String(phone))) {
         errorDiv.innerText = "Access Denied! Phone number is not eligible for this test.";
         return;
     }
 
-    // Check attempt status locally
     if (localStorage.getItem("attempted_" + phone)) {
         errorDiv.innerText = "Access Denied! You have already attempted this test once.";
         return;
     }
 
-    // Firebase database attempt check
     if (firebaseInitialized) {
-        firebase.database().ref("attempts/" + phone).once("value", snapshot => {
-            if (snapshot.exists()) {
-                errorDiv.innerText = "Access Denied! You have already attempted this test.";
-            } else {
-                proceedToTest(name, phone);
-            }
-        }, err => {
-            console.warn("Firebase query failed, proceeding locally:", err);
+        try {
+            firebase.database().ref("attempts/" + phone).once("value")
+                .then(snapshot => {
+                    if (snapshot.exists() && snapshot.val() === true) {
+                        errorDiv.innerText = "Access Denied! You have already attempted this test.";
+                    } else {
+                        proceedToTest(name, phone);
+                    }
+                })
+                .catch(err => {
+                    console.warn("Firebase check failed, proceeding locally:", err);
+                    proceedToTest(name, phone);
+                });
+        } catch (err) {
+            console.warn("Firebase execution error, proceeding locally:", err);
             proceedToTest(name, phone);
-        });
+        }
     } else {
         proceedToTest(name, phone);
     }
@@ -282,7 +286,6 @@ function proceedToTest(name, phone) {
     startTimer();
 }
 
-// --- FUNCTION: RENDER QUESTIONS ---
 function renderQuestions() {
     const container = document.getElementById("questions-container");
     container.innerHTML = "";
@@ -310,7 +313,6 @@ function renderQuestions() {
     });
 }
 
-// --- FUNCTION: TIMER CONTROL ---
 function startTimer() {
     timerInterval = setInterval(() => {
         let minutes = Math.floor(totalTime / 60);
@@ -330,7 +332,6 @@ function startTimer() {
     }, 1000);
 }
 
-// --- FUNCTION: SUBMIT TEST & EVALUATE ---
 function submitTest() {
     clearInterval(timerInterval);
     document.getElementById("timer").style.display = "none";
@@ -378,10 +379,8 @@ function submitTest() {
         tableBody.appendChild(tr);
     });
 
-    // Mark user attempt as done
     localStorage.setItem("attempted_" + currentUser.phone, "true");
 
-    // Display Scorecard
     document.getElementById("score-board").innerHTML = `
         <h3>Student: ${currentUser.name} (${currentUser.phone})</h3>
         <p>Total Score: <strong>${finalScore}</strong> / 200</p>
@@ -391,7 +390,6 @@ function submitTest() {
     document.getElementById("test-section").classList.add("hidden");
     document.getElementById("result-section").classList.remove("hidden");
 
-    // Send payload to Cloud Platforms
     const resultPayload = {
         name: currentUser.name,
         phone: currentUser.phone,
@@ -406,16 +404,19 @@ function submitTest() {
     saveToGoogleSheet(resultPayload);
 }
 
-// --- CLOUD CONNECTIONS ---
 function saveToFirebase(payload) {
     if (firebaseInitialized) {
-        firebase.database().ref("results/" + payload.phone).set(payload);
-        firebase.database().ref("attempts/" + payload.phone).set(true);
+        try {
+            firebase.database().ref("results/" + payload.phone).set(payload);
+            firebase.database().ref("attempts/" + payload.phone).set(true);
+        } catch (e) {
+            console.error("Firebase save failed:", e);
+        }
     }
 }
 
 function saveToGoogleSheet(payload) {
-    if (GOOGLE_SHEET_WEB_APP_URL !== "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+    if (GOOGLE_SHEET_WEB_APP_URL && GOOGLE_SHEET_WEB_APP_URL !== "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
         fetch(GOOGLE_SHEET_WEB_APP_URL, {
             method: "POST",
             mode: "no-cors",
