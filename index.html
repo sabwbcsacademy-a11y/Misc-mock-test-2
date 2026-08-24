@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MM WBCS ACADEMY 9732974125 Miscellaneous Mock test 2</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #333; }
+        .hidden { display: none; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="tel"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #007bff; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        button:hover { background-color: #0056b3; }
+        .timer { position: fixed; top: 15px; right: 20px; background: #dc3545; color: white; padding: 10px 15px; font-size: 18px; border-radius: 5px; font-weight: bold; z-index: 1000; }
+        .question-card { margin-bottom: 25px; padding: 15px; border-left: 4px solid #007bff; background: #fafafa; }
+        .options-group label { display: block; margin: 8px 0; font-weight: normal; cursor: pointer; }
+        .error-msg { color: red; margin-top: 10px; font-weight: bold; }
+        .score-board { text-align: center; margin-bottom: 20px; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .correct { background-color: #d4edda; color: #155724; }
+        .incorrect { background-color: #f8d7da; color: #721c24; }
+        .correct-text { color: #28a745; font-weight: bold; }
+        .wrong-text { color: #dc3545; font-weight: bold; }
+        @media print {
+            .no-print { display: none; }
+            .container { box-shadow: none; width: 100%; max-width: 100%; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Registration Section -->
+    <div id="registration-section">
+        <h2>Miscellaneous Mock test 2</h2>
+        <div class="input-group">
+            <label for="student-name">Full Name:</label>
+            <input type="text" id="student-name" placeholder="Enter your full name">
+        </div>
+        <div class="input-group">
+            <label for="student-phone">Phone Number (10 Digits):</label>
+            <input type="tel" id="student-phone" placeholder="Enter registered phone number">
+        </div>
+        <button onclick="startTest()">Start Test</button>
+        <div id="auth-error" class="error-msg"></div>
+    </div>
+
+    <!-- Test Section -->
+    <div id="test-section" class="hidden">
+        <div class="timer" id="timer">Time Remaining: 90:00</div>
+        <h2 id="test-title">General Studies & Current Affairs Mock Test</h2>
+        <form id="quiz-form">
+            <div id="questions-container"></div>
+            <button type="button" onclick="submitTest()">Submit Mock Test</button>
+        </form>
+    </div>
+
+    <!-- Result & Preview Section -->
+    <div id="result-section" class="hidden">
+        <h2>Mock Test Result & Answer Sheet</h2>
+        <div class="score-board" id="score-board"></div>
+        <div class="no-print" style="text-align: center;">
+            <button onclick="window.print()">Download / Print Preview</button>
+        </div>
+        <table id="result-table">
+            <thead>
+                <tr>
+                    <th>Q. No.</th>
+                    <th>Question</th>
+                    <th>Your Answer</th>
+                    <th>Correct Answer</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="result-table-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// --- CONFIGURATION & ALLOWED NUMBERS ---
+const ALLOWED_PHONE_NUMBERS = ["9876543210", "9123456789", "8888888888""8759966414","8145053046","7421351001","7421351004","7421351009","7421351016","7421351025","7421351036","7421351049","7421351064","7421351081","7421351100","7421351121","7421351144","8972752901","7076550802","9749402798","9874772380","9093537364","9382719113","7001942262","7478315270","9800477643","7421791001","7421791004","7421791009","7421791016","7421791025","7421791036","7421791049","7421791064","7421791081","7421791100","7421791121","7421791144","9088990506","7029360599","8918901391","8016518417","9339393254","6294038967","81677441990","9647585496","9681442002","9732051169","9547033989","8116090066","7364971515","8370866731",]; // Add allowed student numbers here
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwyWOx0KVqGx9bnivFQyr38O3W-Yj_i3S95g4lsHGTu4cwwrdexymrr38HNvhYUa06m0w/exec"; // Paste your Web App URL here
+
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+    firebase.initializeApp(firebaseConfig);
+}
+
+// --- 100 QUESTIONS DATA ---
+const questionsData = [
+    { q: "সিন্ধু সভ্যতার কোন স্থানটি প্রাচীন বন্দরনগরী হিসেবে বিশেষভাবে পরিচিত?", options: ["A) হরপ্পা", "B) লোথাল", "C) কালীবঙ্গান", "D) রাখিগড়ি"], ans: "B" },
+    { q: "বৈদিক যুগে ‘সভা’ ও ‘সমিতি’ কী ছিল?", options: ["A) ধর্মীয় গ্রন্থ", "B) রাজনৈতিক প্রতিষ্ঠান", "C) সামরিক বাহিনী", "D) কর আদায়ের পদ্ধতি"], ans: "B" },
+    { q: "বৌদ্ধধর্মের ‘অষ্টাঙ্গিক মার্গ’ মূলত কোন বিষয়ের সঙ্গে সম্পর্কিত?", options: ["A) নির্বাণ লাভের পথ", "B) রাজ্য পরিচালনা", "C) যুদ্ধনীতি", "D) বাণিজ্যনীতি"], ans: "A" },
+    { q: "মৌর্য সাম্রাজ্যের প্রশাসনে ‘ধর্মমহামাত্র’দের প্রধান কাজ কী ছিল?", options: ["A) রাজস্ব সংগ্রহ", "B) সামরিক প্রশিক্ষণ", "C) ধর্ম ও নৈতিকতার প্রচার", "D) বিদেশি বাণিজ্য নিয়ন্ত্রণ"], ans: "C" },
+    { q: "গুপ্ত যুগের কোন শাসক ‘বিক্রমাদিত্য’ উপাধির সঙ্গে বিশেষভাবে যুক্ত?", options: ["A) সমুদ্রগুপ্ত", "B) চন্দ্রগুপ্ত I", "C) চন্দ্রগুপ্ত II", "D) স্কন্দগুপ্ত"], ans: "C" },
+    { q: "আলাউদ্দিন খিলজির বাজার নিয়ন্ত্রণ ব্যবস্থার প্রধান উদ্দেশ্য কী ছিল?", options: ["A) কৃষকদের করমুক্ত করা", "B) সেনাবাহিনীর জন্য দ্রব্যের দাম নিয়ন্ত্রণ করা", "C) বিদেশি বাণিজ্য বৃদ্ধি করা", "D) জমিদারদের ক্ষমতা বৃদ্ধি করা"], ans: "B" },
+    { q: "‘জিজিয়া’ কর পুনরায় আরোপ করেন কোন মুঘল সম্রাট?", options: ["A) আকবর", "B) শাহজাহান", "C) ঔরঙ্গজেব", "D) বাবর"], ans: "C" },
+    { q: "শের শাহের ‘রূপিয়া’ কীসের সঙ্গে সম্পর্কিত?", options: ["A) ভূমি জরিপ", "B) মুদ্রা", "C) সেনাবাহিনী", "D) ডাক ব্যবস্থা"], ans: "B" },
+    { q: "‘মনসবদারি ব্যবস্থা’ মুঘল প্রশাসনে কে প্রবর্তন করেন?", options: ["A) বাবর", "B) হুমায়ুন", "C) আকবর", "D) ঔরঙ্গজেব"], ans: "C" },
+    { q: "ভক্তি আন্দোলনের সঙ্গে যুক্ত ‘বিশিষ্টাদ্বৈতবাদ’-এর প্রবক্তা কে?", options: ["A) শঙ্করাচার্য", "B) রামানুজ", "C) মাধ্বাচার্য", "D) চৈতন্য"], ans: "B" },
+    { q: "‘দত্তক গ্রহণের নীতি’ বা Doctrine of Lapse-এর সঙ্গে কোন গভর্নর-জেনারেলের নাম যুক্ত?", options: ["A) লর্ড ওয়েলেসলি", "B) লর্ড ডালহৌসি", "C) লর্ড রিপন", "D) লর্ড ক্যানিং"], ans: "B" },
+    { q: "1857 সালের বিদ্রোহে কানপুরের নেতৃত্ব দেন কে?", options: ["A) কুনওয়ার সিং", "B) নানাসাহেব", "C) তাতিয়া টোপে", "D) বেগম হজরত মহল"], ans: "B" },
+    { q: "ভারতীয় জাতীয় কংগ্রেসের প্রথম মহিলা সভাপতি কে ছিলেন?", options: ["A) সরোজিনী নাইডু", "B) অ্যানি বেসান্ত", "C) বিজয়লক্ষ্মী পণ্ডিত", "D) অরুণা আসফ আলী"], ans: "B" },
+    { q: "বঙ্গভঙ্গ রদ করা হয় কোন সালে?", options: ["A) 1905", "B) 1909", "C) 1911", "D) 1919"], ans: "C" },
+    { q: "‘গদর পার্টি’ প্রধানত কোথায় প্রতিষ্ঠিত হয়েছিল?", options: ["A) লন্ডন", "B) বার্লিন", "C) সান ফ্রান্সিসকো", "D) টোকিও"], ans: "C" },
+    { q: "রাওলাট আইনের বিরুদ্ধে গান্ধিজি কোন আন্দোলন শুরু করেন?", options: ["A) অসহযোগ আন্দোলন", "B) সত্যাগ্রহ আন্দোলন", "C) ভারত ছাড়ো আন্দোলন", "D) আইন অমান্য আন্দোলন"], ans: "B" },
+    { q: "লখনউ চুক্তি 1916 মূলত কোন দুই পক্ষের মধ্যে হয়েছিল?", options: ["A) কংগ্রেস ও মুসলিম লীগ", "B) কংগ্রেস ও হিন্দু মহাসভা", "C) মুসলিম লীগ ও জাস্টিস পার্টি", "D) কংগ্রেস ও স্বরাজ পার্টি"], ans: "A" },
+    { q: "সাইমন কমিশনের বিরুদ্ধে ভারতীয়দের প্রধান আপত্তি কী ছিল?", options: ["A) কমিশনে কোনো ভারতীয় সদস্য ছিল না", "B) কমিশন স্বাধীনতার বিরোধিতা করেছিল", "C) কমিশন কর বাড়িয়েছিল", "D) কমিশন বঙ্গভঙ্গ সমর্থন করেছিল"], ans: "A" },
+    { q: "গান্ধি-আরউইন চুক্তি কোন আন্দোলনের পরিপ্রেক্ষিতে হয়?", options: ["A) অসহযোগ আন্দোলন", "B) আইন অমান্য আন্দোলন", "C) ভারত ছাড়ো আন্দোলন", "D) স্বদেশি আন্দোলন"], ans: "B" },
+    { q: "1946 সালের ‘Direct Action Day’-এর ডাক কোন সংগঠন দিয়েছিল?", options: ["A) কংগ্রেস", "B) মুসলিম লীগ", "C) হিন্দু মহাসভা", "D) ফরওয়ার্ড ব্লক"], ans: "B" },
+    { q: "ভারতের কোন মালভূমিকে ‘Mineral Heartland of India’ বলা হয়?", options: ["A) দাক্ষিণাত্য মালভূমি", "B) ছোটনাগপুর মালভূমি", "C) মালওয়া মালভূমি", "D) মেঘালয় মালভূমি"], ans: "B" },
+    { q: "ভারতের কোন নদী ‘দক্ষিণ ভারতের গঙ্গা’ নামে পরিচিত?", options: ["A) কৃষ্ণা", "B) কাবেরী", "C) গোদাবরী", "D) তুঙ্গভদ্রা"], ans: "C" },
+    { q: "পশ্চিমঘাট ও পূর্বঘাট কোথায় মিলিত হয়েছে?", options: ["A) নীলগিরি", "B) আরাবল্লী", "C) সাতপুরা", "D) রাজমহল"], ans: "A" },
+    { q: "ভারতের কোন অঞ্চলে ‘কালবৈশাখী’ ঝড় প্রধানত দেখা যায়?", options: ["A) পশ্চিমবঙ্গ ও রাজস্থান", "B) পশ্চিমবঙ্গ ও অসম", "C) পশ্চিমবঙ্গ", "D) পশ্চিমবঙ্গ ও কেরল"], ans: "B" },
+    { q: "ভারতের কোন নদী-উপত্যকা প্রধানত রিফ্ট ভ্যালির মধ্য দিয়ে প্রবাহিত?", options: ["A) গঙ্গা", "B) ব্রহ্মপুত্র", "C) নর্মদা", "D) মহানদী"], ans: "C" },
+    { q: "2026 সালে India-US Civil Space Joint Working Group-এর কততম meeting Bengaluru-তে অনুষ্ঠিত হয়?", options: ["A) 7th", "B) 8th", "C) 9th", "D) 10th"], ans: "C" },
+    { q: "2026 সালে ISRO-NASA যৌথ NISAR mission-এর on-orbit প্রথম বর্ষপূর্তি কোন মাসে স্মরণ করা হয়?", options: ["A) June", "B) July", "C) August", "D) September"], ans: "C" },
+    { q: "পশ্চিমবঙ্গের সর্বোচ্চ শৃঙ্গ কোনটি?", options: ["A) সান্দাকফু", "B) ফালুট", "C) টংলু", "D) টাইগার হিল"], ans: "A" },
+    { q: "2026 সালের National Sports Awards ঘোষণা অনুযায়ী Arjuna Award কোন ধরনের কৃতিত্বের জন্য দেওয়া হয়?", options: ["A) শুধুমাত্র Olympic medal-এর জন্য", "B) চার বছরের ক্রীড়া-সাফল্য ও leadership/sportsmanship-এর জন্য", "C) শুধুমাত্র coaching-এর জন্য", "D) শুধুমাত্র junior athletes-এর জন্য"], ans: "B" },
+    { q: "পশ্চিমবঙ্গের কোন জেলায় মিরিক হ্রদ অবস্থিত?", options: ["A) দার্জিলিং", "B) কালিম্পং", "C) জলপাইগুড়ি", "D) আলিপুরদুয়ার"], ans: "A" },
+    { q: "পশ্চিমবঙ্গের কোন অঞ্চল ‘রাঢ়’ নামে পরিচিত?", options: ["A) উত্তরবঙ্গের পলিমাটি অঞ্চল", "B) পশ্চিমের লালমাটি ও উঁচুনিচু অঞ্চল", "C) সুন্দরবনের বদ্বীপ অঞ্চল", "D) হিমালয় অঞ্চল"], ans: "B" },
+    { q: "পশ্চিমবঙ্গের কোন নদী মূলত ভাগীরথীর পশ্চিমতীরের উপনদী?", options: ["A) তিস্তা", "B) ময়ূরাক্ষী", "C) তোর্সা", "D) রায়ডাক"], ans: "B" },
+    { q: "ভারতীয় সংবিধানের প্রস্তাবনায় ‘সমাজতান্ত্রিক’ ও ‘ধর্মনিরপেক্ষ’ শব্দ দুটি কোন সংশোধনীর মাধ্যমে যুক্ত হয়?", options: ["A) 24তম", "B) 42তম", "C) 44তম", "D) 52তম"], ans: "B" },
+    { q: "মৌলিক অধিকার নেওয়া হয়েছে—", options: ["A) ব্রিটেন", "B) আমেরিকা", "C) কানাডা", "D) ফ্রান্স"], ans: "B" },
+    { q: "রাষ্ট্রপতির অধ্যাদেশ জারি করার ক্ষমতা কোন অনুচ্ছেদে?", options: ["A) Article 72", "B) Article 123", "C) Article 143", "D) Article 213"], ans: "B" },
+    { q: "১৪ বছরের কম বয়সী শিশুকে কারখানায় নিয়োগ নিষিদ্ধ—", options: ["A) Article 23", "B) Article 24", "C) Article 25", "D) Article 29"], ans: "B" },
+    { q: "ভারতের উপরাষ্ট্রপতি কোন কক্ষের পদাধিকারবলে সভাপতি?", options: ["A) লোকসভা", "B) রাজ্যসভা", "C) বিধানসভা", "D) বিধান পরিষদ"], ans: "B" },
+    { q: "FCI প্রতিষ্ঠিত হয়—", options: ["A) 1964", "B) 1965", "C) 1966", "D) 1967"], ans: "B" },
+    { q: "সংবিধানের কোন তফসিলে দলত্যাগ বিরোধী আইন রয়েছে?", options: ["A) অষ্টম তফসিল", "B) নবম তফসিল", "C) দশম তফসিল", "D) দ্বাদশ তফসিল"], ans: "C" },
+    { q: "ভারতের Comptroller and Auditor General-এর নিয়োগ কে করেন?", options: ["A) প্রধানমন্ত্রী", "B) সংসদ", "C) রাষ্ট্রপতি", "D) সুপ্রিম কোর্ট"], ans: "C" },
+    { q: "রিট (Writ) জারি করার ক্ষমতা হাইকোর্টের কোন অনুচ্ছেদে রয়েছে?", options: ["A) 32", "B) 136", "C) 214", "D) 226"], ans: "D" },
+    { q: "নিচের কোন পরিস্থিতিকে Stagflation বলা হয়?", options: ["A) উচ্চ অর্থনৈতিক প্রবৃদ্ধি + কম মুদ্রাস্ফীতি", "B) উচ্চ মুদ্রাস্ফীতি + উচ্চ বেকারত্ব + দুর্বল অর্থনৈতিক প্রবৃদ্ধি", "C) কম মুদ্রাস্ফীতি + কম বেকারত্ব", "D) মূল্যস্তর হ্রাস + উচ্চ অর্থনৈতিক প্রবৃদ্ধি"], ans: "B" },
+    { q: "ভারতে Repo Rate বৃদ্ধি করলে নিম্নলিখিত কোনটি সাধারণত প্রত্যাশিত?", options: ["A) ব্যাংকের ঋণ গ্রহণের খরচ কমে যাবে এবং অর্থের যোগান বাড়বে", "B) ব্যাংকের ঋণ গ্রহণের খরচ বাড়বে এবং ঋণের প্রবাহ কমতে পারে", "C) সরকারের রাজস্ব ঘাটতি সরাসরি কমে যাবে", "D) মুদ্রাস্ফীতি সঙ্গে সঙ্গে শূন্যে নেমে যাবে"], ans: "B" },
+    { q: "PMJDY चालू হয়—", options: ["A) 2012", "B) 2013", "C) 2014", "D) 2015"], ans: "C" },
+    { q: "‘Disinvestment’ বলতে কী বোঝায়?", options: ["A) নতুন কোম্পানি তৈরি", "B) সরকারি মালিকানাধীন প্রতিষ্ঠানের অংশীদারিত্ব বিক্রি", "C) কর বৃদ্ধি", "D) মুদ্রার অবমূল্যায়ন"], ans: "B" },
+    { q: "‘Stagflation’ কোন দুটি পরিস্থিতির সমন্বয়?", options: ["A) উচ্চ বৃদ্ধি ও কম মূল্যস্ফীতি", "B) মূল্যস্ফীতি ও বেকারত্ব/স্থবিরতা", "C) মুদ্রাস্ফীতি ও রপ্তানি বৃদ্ধি", "D) deflation ও পূর্ণ কর্মসংস্থান"], ans: "B" },
+    { q: "ভারতে Monetary Policy Committee-তে মোট সদস্য সংখ্যা কত?", options: ["A) 4", "B) 5", "C) 6", "D) 7"], ans: "C" },
+    { q: "‘Davis Cup’ কোন খেলার সঙ্গে সম্পর্কিত?", options: ["A) Tennis", "B) Badminton", "C) Hockey", "D) Football"], ans: "A" },
+    { q: "‘Durand Cup’ কোন খেলার সঙ্গে সম্পর্কিত?", options: ["A) Cricket", "B) Football", "C) Hockey", "D) Tennis"], ans: "B" },
+    { q: "2026 সালে COSPAR Vikram Sarabhai Medal লাভ করে প্রথম ভারতীয় মহিলা কে হন?", options: ["A) Gagandeep Kang", "B) Annapurni Subramaniam", "C) Tessy Thomas", "D) Ritu Karidhal"], ans: "B" },
+    { q: "‘Mohiniyattam’ কোন রাজ্যের শাস্ত্রীয় নৃত্য?", options: ["A) তামিলনাড়ু", "B) কেরল", "C) কর্ণাটক", "D) অন্ধ্রপ্রদেশ"], ans: "B" },
+    { q: "August 2026 MPC-তে RBI FY 2026-27-এর CPI inflation projection কত নির্ধারণ করে?", options: ["A) 4.5%", "B) 5.0%", "C) 5.5%", "D) 6.0%"], ans: "B" },
+    { q: "‘পথের পাঁচালী’-র রচয়িতা কে?", options: ["A) বিভূতিভূষণ বন্দ্যোপাধ্যায়", "B) তারাশঙ্কর বন্দ্যোপাধ্যায়", "C) শরৎচন্দ্র চট্টোপাধ্যায়", "D) মানিক বন্দ্যোপাধ্যায়"], ans: "A" },
+    { q: "RBI August 2026 policy অনুযায়ী FY 2026-27-এর real GDP growth projection কত করা হয়?", options: ["A) 6.2%", "B) 6.5%", "C) 6.7%", "D) 7.0%"], ans: "C" },
+    { q: "ভারতের প্রথম মহিলা IPS অফিসার কে?", options: ["A) কিরণ বেদী", "B) অরুণা রায়", "C) অন্না রাজাম মালহোত্রা", "D) সরোজিনী নাইডু"], ans: "A" },
+    { q: "ভারতের সর্বোচ্চ অসামরিক পুরস্কার কোনটি?", options: ["A) পদ্মশ্রী", "B) পদ্মভূষণ", "C) পদ্মবিভূষণ", "D) ভারতরত্ন"], ans: "D" },
+    { q: "‘দাদাসাহেব ফালকে পুরস্কার’ কোন ক্ষেত্রের সঙ্গে যুক্ত?", options: ["A) সাহিত্য", "B) চলচ্চিত্র", "C) ক্রীড়া", "D) বিজ্ঞান"], ans: "B" },
+    { q: "মানবদেহে Bile কোন অঙ্গ উৎপন্ন করে?", options: ["A) পাকস্থলী", "B) যকৃত", "C) অগ্ন্যাশয়", "D) ক্ষুদ্রান্ত্র"], ans: "B" },
+    { q: "রক্ত জমাট বাঁধতে কোন ভিটামিন গুরুত্বপূর্ণ?", options: ["A) Vitamin A", "B) Vitamin B12", "C) Vitamin K", "D) Vitamin C"], ans: "C" },
+    { q: "কোন হরমোন রক্তে calcium-এর মাত্রা বৃদ্ধি করতে সাহায্য করে?", options: ["A) Insulin", "B) Parathyroid hormone", "C) Thyroxine", "D) Adrenaline"], ans: "B" },
+    { q: "বৈদ্যুতিক resistance-এর SI একক কী?", options: ["A) Volt", "B) Ohm", "C) Watt", "D) Coulomb"], ans: "B" },
+    { q: "কোন ধাতু সাধারণ তাপমাত্রায় তরল অবস্থায় থাকে?", options: ["A) Sodium", "B) Mercury", "C) Aluminium", "D) Iron"], ans: "B" },
+    { q: "‘Myopia’ সংশোধনের জন্য কোন লেন্স ব্যবহৃত হয়?", options: ["A) উত্তল লেন্স", "B) অবতল লেন্স", "C) cylindrical lens", "D) bifocal lens"], ans: "B" },
+    { q: "নিউটনের দ্বিতীয় সূত্রের গাণিতিক রূপ কোনটি?", options: ["A) F = mv", "B) F = ma", "C) F = m/a", "D) F = a/m"], ans: "B" },
+    { q: "DNA-তে কোন nitrogenous base থাকে না?", options: ["A) Adenine", "B) Thymine", "C) Uracil", "D) Guanine"], ans: "C" },
+    { q: "কোন রক্তের গ্রুপকে সাধারণত universal donor বলা হয়?", options: ["A) AB+", "B) O−", "C) A+", "D) O+"], ans: "B" },
+    { q: "কোন গ্যাস সালোকসংশ্লেষণে সরাসরি ব্যবহৃত হয়?", options: ["A) Oxygen", "B) Nitrogen", "C) Carbon dioxide", "D) Hydrogen"], ans: "C" },
+    { q: "‘Ecological Pyramid of Energy’ সম্পর্কে কোন বক্তব্য সঠিক?", options: ["A) সবসময় উল্টো হয়", "B) সবসময় সোজা হয়", "C) সবসময় সমান হয়", "D) কোনো নির্দিষ্ট নিয়ম নেই"], ans: "B" },
+    { q: "‘Eutrophication’ প্রধানত কোন কারণে ঘটে?", options: ["A) অতিরিক্ত nutrients জলাশয়ে প্রবেশ করলে", "B) অতিরিক্ত oxygen প্রবেশ করলে", "C) বৃষ্টিপাত কমলে", "D) মাটিতে লবণ কমলে"], ans: "A" },
+    { q: "Acid rain-এর জন্য প্রধানত কোন দুটি গ্যাস দায়ী?", options: ["A) O2 ও N2", "B) SO2 ও nitrogen oxides", "C) CO2 ও O2", "D) H2 ও He"], ans: "B" },
+    { q: "‘Keystone species’ বলতে কী বোঝায়?", options: ["A) সর্বাধিক সংখ্যক species", "B) ecosystem-এর উপর তুলনামূলকভাবে অত্যন্ত গুরুত্বপূর্ণ প্রভাব ফেলা species", "C) বিলুপ্ত species", "D) invasive species"], ans: "B" },
+    { q: "‘In-situ conservation’-এর উদাহরণ কোনটি?", options: ["A) Zoo", "B) Botanical garden", "C) National Park", "D) Seed bank"], ans: "C" },
+    { q: "‘Carbon sequestration’ বলতে কী বোঝায়?", options: ["A) Carbon dioxide উৎপাদন", "B) বায়ুমণ্ডল থেকে carbon ধারণ ও সঞ্চয়", "C) oxygen অপসারণ", "D) nitrogen fixation"], ans: "B" },
+    { q: "A একটি কাজ 15 দিনে এবং B 20 দিনে করতে পারে। A ও B একসঙ্গে 4 দিন কাজ করার পর অবশিষ্ট কাজ C 6 দিনে শেষ করল। C একা পুরো কাজটি কত দিনে করতে পারত?", options: ["A) 10 দিন", "B) 12 দিন", "C) 15 দিন", "D) 18 দিন"], ans: "B" },
+    { q: "পশ্চিমবঙ্গের সর্বশেষ GI Tag-প্রাপ্ত পণ্যগুলির মধ্যে কোনটি অন্তর্ভুক্ত?", options: ["A) Darjeeling Tea", "B) Banglar Rasogolla", "C) Sundarban Honey", "D) Gobindabhog Rice"], ans: "C" },
+    { q: "দুটি সংখ্যার HCF 12 এবং LCM 420। একটি সংখ্যা 60 হলে অপর সংখ্যাটি কত?", options: ["A) 72", "B) 84", "C) 90", "D) 96"], ans: "B" },
+    { q: "2026 সালের August Monetary Policy-তে RBI-এর policy repo rate কত রাখা হয়?", options: ["A) 5.00%", "B) 5.25%", "C) 5.50%", "D) 5.75%"], ans: "B" },
+    { q: "একটি ট্রেন 90 km/h বেগে চললে 48 সেকেন্ডে কত দূরত্ব অতিক্রম করবে?", options: ["A) 800 m", "B) 900 m", "C) 1000 m", "D) 1200 m"], ans: "D" },
+    { q: "একটি ব্যক্তি 5 km/h বেগে হাঁটলে নির্দিষ্ট দূরত্ব অতিক্রম করতে 12 মিনিট বেশি সময় নেয়, কিন্তু 6 km/h বেগে হাঁটলে সময় কম লাগে। দূরত্ব 6 km হলে দুই ক্ষেত্রে সময়ের পার্থক্য কত?", options: ["A) 10 মিনিট", "B) 12 মিনিট", "C) 15 মিনিট", "D) 20 মিনিট"], ans: "B" },
+    { q: "একটি ট্রেন 72 km/h বেগে একটি খুঁটি 15 সেকেন্ডে অতিক্রম করে। ট্রেনটির দৈর্ঘ্য কত?", options: ["A) 250 m", "B) 280 m", "C) 300 m", "D) 320 m"], ans: "C" },
+    { q: "6 জন পুরুষ একটি কাজ 20 দিনে এবং 8 জন মহিলা একই কাজ 30 দিনে করতে পারে। 4 জন পুরুষ ও 6 জন মহিলা একসঙ্গে কাজটি কত দিনে শেষ করবে?", options: ["A) 18 দিন", "B) 20 দিন", "C) 22½ দিন", "D) 24 দিন"], ans: "C" },
+    { q: "একটি দ্রব্যের marked price ক্রয়মূল্যের থেকে 40% বেশি। 10% discount দেওয়ার পরও বিক্রেতার লাভের হার কত?", options: ["A) 20%", "B) 24%", "C) 26%", "D) 30%"], ans: "B" },
+    { q: "একজন অসাধু ব্যবসায়ী 1 কেজির পরিবর্তে 900 গ্রাম পণ্য দিয়ে 1 কেজির দাম নেয়। এছাড়া সে ক্রয়মূল্যের উপর 20% লাভ দাবি করে। প্রকৃতপক্ষে তার মোট লাভের হার কত?", options: ["A) 30%", "B) 33⅓%", "C) 35%", "D) 36%"], ans: "B" },
+    { q: "কোনো সংখ্যার 40% ও 25%-এর পার্থক্য 45 হলে সংখ্যাটি কত?", options: ["A) 200", "B) 250", "C) 300", "D) 350"], ans: "C" },
+    { q: "একটি সংখ্যাকে প্রথমে 20% বৃদ্ধি এবং পরে 25% হ্রাস করা হলে মোট পরিবর্তন কত?", options: ["A) 4% বৃদ্ধি", "B) 4% হ্রাস", "C) কোনো পরিবর্তন নেই", "D) 8% হ্রাস"], ans: "C" },
+    { q: "কোনো পরীক্ষায় একজন ছাত্র 30% নম্বর পেয়ে 24 নম্বরে ফেল করল এবং 42% নম্বর পেলে 12 নম্বরে পাস করত। পরীক্ষার মোট নম্বর কত?", options: ["A) 150", "B) 200", "C) 250", "D) 300"], ans: "B" },
+    { q: "A : B = 3 : 4 এবং B : C = 8 : 9 হলে A : B : C কত?", options: ["A) 3 : 4 : 9", "B) 6 : 8 : 9", "C) 3 : 8 : 9", "D) 6 : 4 : 9"], ans: "B" },
+    { q: "একটি অর্থের 2/5 অংশ A এবং অবশিষ্টের 1/3 অংশ B পেলে, A : B কত?", options: ["A) 2 : 1", "B) 3 : 1", "C) 2 : 3", "D) 3 : 2"], ans: "B" },
+    { q: "A ₹50,000 দিয়ে ব্যবসা শুরু করল। 4 মাস পরে B ₹75,000 নিয়ে যোগ দিল। বছর শেষে লাভ ₹22,000 হলে B-এর অংশ কত?", options: ["A) ₹10,000", "B) ₹11,000", "C) ₹12,000", "D) ₹13,000"], ans: "C" },
+    { q: "A ও B-এর মূলধনের অনুপাত 3 : 5। A 8 মাস এবং B 6 মাস ব্যবসায় থাকলে লাভের অনুপাত কত?", options: ["A) 4 : 5", "B) 4 : 7", "C) 3 : 5", "D) 5 : 6"], ans: "A" },
+    { q: "ভারতের প্রথম Biosphere Reserve কোনটি?", options: ["A) নীলগিরি", "B) নন্দাদেবী", "C) সুন্দরবন", "D) সিমলিপাল"], ans: "A" },
+    { q: "₹10,000-এর উপর 10% বার্ষিক চক্রবৃদ্ধি সুদে 3 বছরে মোট সুদাসল(amount) কত?", options: ["A) ₹13,000", "B) ₹13,100", "C) ₹13,310", "D) ₹13,500"], ans: "C" },
+    { q: "কোনো মূলধনের উপর 2 বছরের সরল সুদ এবং চক্রবৃদ্ধি সুদ-এর পার্থক্য ₹72 হলে, 10% বার্ষিক সুদের হারে মূলধন কত?", options: ["A) ₹6000", "B) ₹7200", "C) ₹8000", "D) ₹9000"], ans: "C" },
+    { q: "ধারাটি সম্পূর্ণ করুন: 2, 9, 28, 65, ?", options: ["A) 100", "B) 126", "C) 142", "D) 160"], ans: "B" },
+    { q: "একটি শ্রেণিতে রাহুলের উপর থেকে স্থান 17তম এবং নিচ থেকে স্থান 24তম। শ্রেণিতে মোট ছাত্রছাত্রীর সংখ্যা কত?", options: ["A) 39", "B) 40", "C) 41", "D) 42"], ans: "B" },
+    { q: "ভারতের কোন জাতীয় উদ্যানটি ‘Floating National Park’ নামে পরিচিত?", options: ["A) কাজিরাঙ্গা জাতীয় উদ্যান", "B) কেওলাদেও জাতীয় উদ্যান", "C) কেইবুল লামজাও জাতীয় উদ্যান", "D) মানস জাতীয় উদ্যান"], ans: "C" },
+    { q: "2026 সালে ‘Vande Mataram’-এর কত বছর পূর্তি উপলক্ষে বিশেষভাবে উদযাপন করা হয়?", options: ["A) 100 বছর", "B) 125 বছর", "C) 150 বছর", "D) 175 বছর"], ans: "C" },
+    { q: "23 আগস্ট 2026-এ ভারত কোন National Day-এর তৃতীয় সংস্করণ পালন করে?", options: ["A) National Technology Day", "B) National Space Day", "C) National Science Day", "D) National Innovation Day"], ans: "B" },
+    { q: "Bharatiya Antariksh Hackathon 2026-এর Grand Finale কোথায় অনুষ্ঠিত হয়?", options: ["A) ISRO Headquarters, Bengaluru", "B) NRSC, Hyderabad", "C) SAC, Ahmedabad", "D) VSSC, Thiruvananthapuram"], ans: "B" },
+    { q: "Bharatiya Antariksh Hackathon 2026-এ কতটি problem statement রাখা হয়েছিল?", options: ["A) 10", "B) 12", "C) 15", "D) 20"], ans: "C" }
+];
+
+let currentUser = {};
+let timerInterval;
+let totalTime = 90 * 60; // 90 mins in seconds
+
+// --- FUNCTION: START MOCK TEST ---
+function startTest() {
+    const name = document.getElementById("student-name").value.trim();
+    const phone = document.getElementById("student-phone").value.trim();
+    const errorDiv = document.getElementById("auth-error");
+
+    errorDiv.innerText = "";
+
+    if (name === "" || phone === "") {
+        errorDiv.innerText = "Please fill in all details.";
+        return;
+    }
+
+    if (!ALLOWED_PHONE_NUMBERS.includes(phone)) {
+        errorDiv.innerText = "Access Denied! Phone number is not eligible for this test.";
+        return;
+    }
+
+    // Check attempt status locally
+    if (localStorage.getItem("attempted_" + phone)) {
+        errorDiv.innerText = "Access Denied! You have already attempted this test once.";
+        return;
+    }
+
+    // Firebase database attempt check (if configured)
+    if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
+        firebase.database().ref("attempts/" + phone).once("value", snapshot => {
+            if (snapshot.exists()) {
+                errorDiv.innerText = "Access Denied! You have already attempted this test.";
+            } else {
+                proceedToTest(name, phone);
+            }
+        });
+    } else {
+        proceedToTest(name, phone);
+    }
+}
+
+function proceedToTest(name, phone) {
+    currentUser = { name, phone };
+    document.getElementById("registration-section").classList.add("hidden");
+    document.getElementById("test-section").classList.remove("hidden");
+    
+    renderQuestions();
+    startTimer();
+}
+
+// --- FUNCTION: RENDER QUESTIONS ---
+function renderQuestions() {
+    const container = document.getElementById("questions-container");
+    container.innerHTML = "";
+
+    questionsData.forEach((item, index) => {
+        const qCard = document.createElement("div");
+        qCard.className = "question-card";
+
+        let optionsHTML = "";
+        item.options.forEach(opt => {
+            const optVal = opt.charAt(0); // Gets 'A', 'B', 'C', or 'D'
+            optionsHTML += `
+                <label>
+                    <input type="radio" name="q${index}" value="${optVal}">
+                    ${opt}
+                </label>
+            `;
+        });
+
+        qCard.innerHTML = `
+            <p><strong>Q${index + 1}. ${item.q}</strong></p>
+            <div class="options-group">${optionsHTML}</div>
+        `;
+        container.appendChild(qCard);
+    });
+}
+
+// --- FUNCTION: TIMER CONTROL ---
+function startTimer() {
+    timerInterval = setInterval(() => {
+        let minutes = Math.floor(totalTime / 60);
+        let seconds = totalTime % 60;
+
+        seconds = seconds < 10 ? '0' + seconds : seconds;
+        minutes = minutes < 10 ? '0' + minutes : minutes;
+
+        document.getElementById("timer").innerText = `Time Remaining: ${minutes}:${seconds}`;
+
+        if (totalTime <= 0) {
+            clearInterval(timerInterval);
+            alert("Time is up! Submitting test.");
+            submitTest();
+        }
+        totalTime--;
+    }, 1000);
+}
+
+// --- FUNCTION: SUBMIT TEST & EVALUATE ---
+function submitTest() {
+    clearInterval(timerInterval);
+    document.getElementById("timer").style.display = "none";
+
+    let correctCount = 0;
+    let wrongCount = 0;
+    let unattemptedCount = 0;
+    let finalScore = 0;
+
+    const tableBody = document.getElementById("result-table-body");
+    tableBody.innerHTML = "";
+
+    questionsData.forEach((item, index) => {
+        const selectedOpt = document.querySelector(`input[name="q${index}"]:checked`);
+        const userAns = selectedOpt ? selectedOpt.value : "None";
+        const isCorrect = userAns === item.ans;
+
+        let statusText = "";
+        let rowClass = "";
+
+        if (userAns === "None") {
+            unattemptedCount++;
+            statusText = "Not Answered";
+        } else if (isCorrect) {
+            correctCount++;
+            finalScore += 2.0;
+            statusText = "Correct (+2)";
+            rowClass = "correct";
+        } else {
+            wrongCount++;
+            finalScore -= 0.5;
+            statusText = "Wrong (-0.5)";
+            rowClass = "incorrect";
+        }
+
+        const tr = document.createElement("tr");
+        tr.className = rowClass;
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${item.q}</td>
+            <td><span class="${userAns === item.ans ? 'correct-text' : (userAns === 'None' ? '' : 'wrong-text')}">${userAns}</span></td>
+            <td><span class="correct-text">${item.ans}</span></td>
+            <td>${statusText}</td>
+        `;
+        tableBody.appendChild(tr);
+    });
+
+    // Mark user attempt as done
+    localStorage.setItem("attempted_" + currentUser.phone, "true");
+
+    // Display Scorecard
+    document.getElementById("score-board").innerHTML = `
+        <h3>Student: ${currentUser.name} (${currentUser.phone})</h3>
+        <p>Total Score: <strong>${finalScore}</strong> / 200</p>
+        <p>Correct: <span class="correct-text">${correctCount}</span> | Wrong: <span class="wrong-text">${wrongCount}</span> | Left: ${unattemptedCount}</p>
+    `;
+
+    document.getElementById("test-section").classList.add("hidden");
+    document.getElementById("result-section").classList.remove("hidden");
+
+    // Send payload to Cloud Platforms
+    const resultPayload = {
+        name: currentUser.name,
+        phone: currentUser.phone,
+        score: finalScore,
+        correct: correctCount,
+        wrong: wrongCount,
+        unattempted: unattemptedCount,
+        timestamp: new Date().toISOString()
+    };
+
+    saveToFirebase(resultPayload);
+    saveToGoogleSheet(resultPayload);
+}
+
+// --- CLOUD CONNECTIONS ---
+function saveToFirebase(payload) {
+    if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
+        firebase.database().ref("results/" + payload.phone).set(payload);
+        firebase.database().ref("attempts/" + payload.phone).set(true);
+    }
+}
+
+function saveToGoogleSheet(payload) {
+    if (GOOGLE_SHEET_WEB_APP_URL !== "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+        fetch(GOOGLE_SHEET_WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        }).catch(err => console.error("Sheet Error:", err));
+    }
+}
+</script>
+
+</body>
+</html>
