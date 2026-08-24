@@ -87,21 +87,41 @@
 
 <script>
 // --- CONFIGURATION & ALLOWED NUMBERS ---
-const ALLOWED_PHONE_NUMBERS = ["9876543210", "9123456789", "8888888888","8759966414","8145053046","7421351001","7421351004","7421351009","7421351016","7421351025","7421351036","7421351049","7421351064","7421351081","7421351100","7421351121","7421351144","8972752901","7076550802","9749402798","9874772380","9093537364","9382719113","7001942262","7478315270","9800477643","7421791001","7421791004","7421791009","7421791016","7421791025","7421791036","7421791049","7421791064","7421791081","7421791100","7421791121","7421791144","9088990506","7029360599","8918901391","8016518417","9339393254","6294038967","81677441990","9647585496","9681442002","9732051169","9547033989","8116090066","7364971515","8370866731"]; // Add allowed student numbers here
-const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwyWOx0KVqGx9bnivFQyr38O3W-Yj_i3S95g4lsHGTu4cwwrdexymrr38HNvhYUa06m0w/exec"; // Paste your Web App URL here
+const ALLOWED_PHONE_NUMBERS = [
+    "9876543210", "9123456789", "8888888888", "8759966414", "8145053046", 
+    "7421351001", "7421351004", "7421351009", "7421351016", "7421351025", 
+    "7421351036", "7421351049", "7421351064", "7421351081", "7421351100", 
+    "7421351121", "7421351144", "8972752901", "7076550802", "9749402798", 
+    "9874772380", "9093537364", "9382719113", "7001942262", "7478315270", 
+    "9800477643", "7421791001", "7421791004", "7421791009", "7421791016", 
+    "7421791025", "7421791036", "7421791049", "7421791064", "7421791081", 
+    "7421791100", "7421791121", "7421791144", "9088990506", "7029360599", 
+    "8918901391", "8016518417", "9339393254", "6294038967", "8167441990", 
+    "9647585496", "9681442002", "9732051169", "9547033989", "8116090066", 
+    "7364971515", "8370866731"
+];
+
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwyWOx0KVqGx9bnivFQyr38O3W-Yj_i3S95g4lsHGTu4cwwrdexymrr38HNvhYUa06m0w/exec";
 
 const firebaseConfig = {
     apiKey: "AIzaSyB1RUsjKsETYRavqFv8A6H07UE14LGlmyo",
     authDomain: "misc-mock-test-1.firebaseapp.com",
+    databaseURL: "https://misc-mock-test-1-default-rtdb.firebaseio.com",
     projectId: "misc-mock-test-1",
     storageBucket: "misc-mock-test-1.firebasestorage.app",
     messagingSenderId: "227743523876",
     appId: "1:227743523876:web:c5c1408b8009caf5d764b1"
 };
 
-// Initialize Firebase
-if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
-    firebase.initializeApp(firebaseConfig);
+// Initialize Firebase safely
+let firebaseInitialized = false;
+try {
+    if (typeof firebase !== 'undefined' && firebaseConfig.apiKey) {
+        firebase.initializeApp(firebaseConfig);
+        firebaseInitialized = true;
+    }
+} catch (e) {
+    console.error("Firebase init failed:", e);
 }
 
 // --- 100 QUESTIONS DATA ---
@@ -139,7 +159,7 @@ const questionsData = [
     { q: "পশ্চিমবঙ্গের কোন অঞ্চল ‘রাঢ়’ নামে পরিচিত?", options: ["A) উত্তরবঙ্গের পলিমাটি অঞ্চল", "B) পশ্চিমের লালমাটি ও উঁচুনিচু অঞ্চল", "C) সুন্দরবনের বদ্বীপ অঞ্চল", "D) হিমালয় অঞ্চল"], ans: "B" },
     { q: "পশ্চিমবঙ্গের কোন নদী মূলত ভাগীরথীর পশ্চিমতীরের উপনদী?", options: ["A) তিস্তা", "B) ময়ূরাক্ষী", "C) তোর্সা", "D) রায়ডাক"], ans: "B" },
     { q: "ভারতীয় সংবিধানের প্রস্তাবনায় ‘সমাজতান্ত্রিক’ ও ‘ধর্মনিরপেক্ষ’ শব্দ দুটি কোন সংশোধনীর মাধ্যমে যুক্ত হয়?", options: ["A) 24তম", "B) 42তম", "C) 44তম", "D) 52তম"], ans: "B" },
-    { q: "মৌলিক অধিকার নেওয়া হয়েছে—", options: ["A) ব্রিটেন", "B) আমেরিকা", "C) কানাডা", "D) ফ্রান্স"], ans: "B" },
+    { q: "মৌলিক अधिकार নেওয়া হয়েছে—", options: ["A) ব্রিটেন", "B) আমেরিকা", "C) কানাডা", "D) ফ্রান্স"], ans: "B" },
     { q: "রাষ্ট্রপতির অধ্যাদেশ জারি করার ক্ষমতা কোন অনুচ্ছেদে?", options: ["A) Article 72", "B) Article 123", "C) Article 143", "D) Article 213"], ans: "B" },
     { q: "১৪ বছরের কম বয়সী শিশুকে কারখানায় নিয়োগ নিষিদ্ধ—", options: ["A) Article 23", "B) Article 24", "C) Article 25", "D) Article 29"], ans: "B" },
     { q: "ভারতের উপরাষ্ট্রপতি কোন কক্ষের পদাধিকারবলে সভাপতি?", options: ["A) লোকসভা", "B) রাজ্যসভা", "C) বিধানসভা", "D) বিধান পরিষদ"], ans: "B" },
@@ -149,7 +169,7 @@ const questionsData = [
     { q: "রিট (Writ) জারি করার ক্ষমতা হাইকোর্টের কোন অনুচ্ছেদে রয়েছে?", options: ["A) 32", "B) 136", "C) 214", "D) 226"], ans: "D" },
     { q: "নিচের কোন পরিস্থিতিকে Stagflation বলা হয়?", options: ["A) উচ্চ অর্থনৈতিক প্রবৃদ্ধি + কম মুদ্রাস্ফীতি", "B) উচ্চ মুদ্রাস্ফীতি + উচ্চ বেকারত্ব + দুর্বল অর্থনৈতিক প্রবৃদ্ধি", "C) কম মুদ্রাস্ফীতি + কম বেকারত্ব", "D) মূল্যস্তর হ্রাস + উচ্চ অর্থনৈতিক প্রবৃদ্ধি"], ans: "B" },
     { q: "ভারতে Repo Rate বৃদ্ধি করলে নিম্নলিখিত কোনটি সাধারণত প্রত্যাশিত?", options: ["A) ব্যাংকের ঋণ গ্রহণের খরচ কমে যাবে এবং অর্থের যোগান বাড়বে", "B) ব্যাংকের ঋণ গ্রহণের খরচ বাড়বে এবং ঋণের প্রবাহ কমতে পারে", "C) সরকারের রাজস্ব ঘাটতি সরাসরি কমে যাবে", "D) মুদ্রাস্ফীতি সঙ্গে সঙ্গে শূন্যে নেমে যাবে"], ans: "B" },
-    { q: "PMJDY चालू হয়—", options: ["A) 2012", "B) 2013", "C) 2014", "D) 2015"], ans: "C" },
+    { q: "PMJDY চালু হয়—", options: ["A) 2012", "B) 2013", "C) 2014", "D) 2015"], ans: "C" },
     { q: "‘Disinvestment’ বলতে কী বোঝায়?", options: ["A) নতুন কোম্পানি তৈরি", "B) সরকারি মালিকানাধীন প্রতিষ্ঠানের অংশীদারিত্ব বিক্রি", "C) কর বৃদ্ধি", "D) মুদ্রার অবমূল্যায়ন"], ans: "B" },
     { q: "‘Stagflation’ কোন দুটি পরিস্থিতির সমন্বয়?", options: ["A) উচ্চ বৃদ্ধি ও কম মূল্যস্ফীতি", "B) মূল্যস্ফীতি ও বেকারত্ব/স্থবিরতা", "C) মুদ্রাস্ফীতি ও রপ্তানি বৃদ্ধি", "D) deflation ও পূর্ণ কর্মসংস্থান"], ans: "B" },
     { q: "ভারতে Monetary Policy Committee-তে মোট সদস্য সংখ্যা কত?", options: ["A) 4", "B) 5", "C) 6", "D) 7"], ans: "C" },
@@ -236,14 +256,17 @@ function startTest() {
         return;
     }
 
-    // Firebase database attempt check (if configured)
-    if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
+    // Firebase database attempt check
+    if (firebaseInitialized) {
         firebase.database().ref("attempts/" + phone).once("value", snapshot => {
             if (snapshot.exists()) {
                 errorDiv.innerText = "Access Denied! You have already attempted this test.";
             } else {
                 proceedToTest(name, phone);
             }
+        }, err => {
+            console.warn("Firebase query failed, proceeding locally:", err);
+            proceedToTest(name, phone);
         });
     } else {
         proceedToTest(name, phone);
@@ -270,7 +293,7 @@ function renderQuestions() {
 
         let optionsHTML = "";
         item.options.forEach(opt => {
-            const optVal = opt.charAt(0); // Gets 'A', 'B', 'C', or 'D'
+            const optVal = opt.charAt(0);
             optionsHTML += `
                 <label>
                     <input type="radio" name="q${index}" value="${optVal}">
@@ -385,7 +408,7 @@ function submitTest() {
 
 // --- CLOUD CONNECTIONS ---
 function saveToFirebase(payload) {
-    if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
+    if (firebaseInitialized) {
         firebase.database().ref("results/" + payload.phone).set(payload);
         firebase.database().ref("attempts/" + payload.phone).set(true);
     }
