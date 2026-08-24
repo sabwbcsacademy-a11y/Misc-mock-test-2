@@ -49,7 +49,7 @@
             <label for="student-phone">Phone Number (10 Digits):</label>
             <input type="tel" id="student-phone" placeholder="Enter registered phone number">
         </div>
-        <button id="start-btn" onclick="startTest()">Start Test</button>
+        <button id="start-btn" type="button">Start Test</button>
         <div id="auth-error" class="error-msg"></div>
     </div>
 
@@ -59,7 +59,7 @@
         <h2 id="test-title">General Studies & Current Affairs Mock Test</h2>
         <form id="quiz-form">
             <div id="questions-container"></div>
-            <button type="button" onclick="submitTest()">Submit Mock Test</button>
+            <button id="submit-btn" type="button">Submit Mock Test</button>
         </form>
     </div>
 
@@ -103,7 +103,7 @@ const ALLOWED_PHONE_NUMBERS = [
 const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwyWOx0KVqGx9bnivFQyr38O3W-Yj_i3S95g4lsHGTu4cwwrdexymrr38HNvhYUa06m0w/exec";
 
 const firebaseConfig = {
-   apiKey: "YOUR_API_KEY",
+    apiKey: "YOUR_API_KEY",
     authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
     databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
     projectId: "YOUR_PROJECT_ID",
@@ -114,7 +114,7 @@ const firebaseConfig = {
 
 let firebaseInitialized = false;
 try {
-    if (typeof firebase !== 'undefined' && firebaseConfig.apiKey) {
+    if (typeof firebase !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
         firebase.initializeApp(firebaseConfig);
         firebaseInitialized = true;
     }
@@ -229,6 +229,11 @@ let currentUser = {};
 let timerInterval;
 let totalTime = 90 * 60;
 
+document.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("start-btn").addEventListener("click", startTest);
+    document.getElementById("submit-btn").addEventListener("click", submitTest);
+});
+
 function startTest() {
     const nameInput = document.getElementById("student-name");
     const phoneInput = document.getElementById("student-phone");
@@ -244,7 +249,8 @@ function startTest() {
         return;
     }
 
-    if (!ALLOWED_PHONE_NUMBERS.map(String).includes(String(phone))) {
+    const isAllowed = ALLOWED_PHONE_NUMBERS.some(p => String(p).trim() === phone);
+    if (!isAllowed) {
         errorDiv.innerText = "Access Denied! Phone number is not eligible for this test.";
         return;
     }
@@ -255,22 +261,40 @@ function startTest() {
     }
 
     if (firebaseInitialized) {
+        let hasProceeded = false;
+        const timeout = setTimeout(() => {
+            if (!hasProceeded) {
+                hasProceeded = true;
+                proceedToTest(name, phone);
+            }
+        }, 1000);
+
         try {
             firebase.database().ref("attempts/" + phone).once("value")
                 .then(snapshot => {
-                    if (snapshot.exists() && snapshot.val() === true) {
-                        errorDiv.innerText = "Access Denied! You have already attempted this test.";
-                    } else {
-                        proceedToTest(name, phone);
+                    clearTimeout(timeout);
+                    if (!hasProceeded) {
+                        hasProceeded = true;
+                        if (snapshot.exists() && snapshot.val() === true) {
+                            errorDiv.innerText = "Access Denied! You have already attempted this test.";
+                        } else {
+                            proceedToTest(name, phone);
+                        }
                     }
                 })
-                .catch(err => {
-                    console.warn("Firebase check failed, proceeding locally:", err);
-                    proceedToTest(name, phone);
+                .catch(() => {
+                    clearTimeout(timeout);
+                    if (!hasProceeded) {
+                        hasProceeded = true;
+                        proceedToTest(name, phone);
+                    }
                 });
         } catch (err) {
-            console.warn("Firebase execution error, proceeding locally:", err);
-            proceedToTest(name, phone);
+            clearTimeout(timeout);
+            if (!hasProceeded) {
+                hasProceeded = true;
+                proceedToTest(name, phone);
+            }
         }
     } else {
         proceedToTest(name, phone);
