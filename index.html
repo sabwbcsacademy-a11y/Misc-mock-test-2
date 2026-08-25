@@ -22,15 +22,20 @@
         .options-group label { display: block; margin: 8px 0; font-weight: normal; cursor: pointer; }
         .error-msg { color: red; margin-top: 10px; font-weight: bold; }
         .score-board { text-align: center; margin-bottom: 20px; font-size: 18px; }
+        
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: top; }
         th { background-color: #f2f2f2; }
+        
+        .all-options-list { margin: 8px 0 0 0; padding-left: 0; list-style-type: none; font-size: 14px; color: #555; }
+        .all-options-list li { margin-bottom: 3px; }
+        
         .correct { background-color: #d4edda; color: #155724; }
         .incorrect { background-color: #f8d7da; color: #721c24; }
         .correct-text { color: #28a745; font-weight: bold; }
         .wrong-text { color: #dc3545; font-weight: bold; }
 
-        /* Fixed Print CSS Rules */
+        /* Print/Download Specific CSS */
         @media print {
             body { background: white; padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .no-print, .timer { display: none !important; }
@@ -40,6 +45,7 @@
             table { width: 100%; page-break-inside: auto; border-collapse: collapse; }
             tr { page-break-inside: avoid; page-break-after: auto; }
             th, td { border: 1px solid #000 !important; padding: 8px; }
+            .all-options-list { font-size: 12px; }
             .correct { background-color: #d4edda !important; color: #155724 !important; }
             .incorrect { background-color: #f8d7da !important; color: #721c24 !important; }
             .correct-text { color: #28a745 !important; font-weight: bold; }
@@ -59,7 +65,7 @@
         </div>
         <div class="input-group">
             <label for="student-phone">Phone Number (10 Digits):</label>
-            <input type="tel" id="student-phone" placeholder="Enter registered phone number">
+            <input type="tel" id="student-phone" placeholder="Enter phone number">
         </div>
         <button id="start-btn" type="button">Start Test</button>
         <div id="auth-error" class="error-msg"></div>
@@ -85,11 +91,11 @@
         <table id="result-table">
             <thead>
                 <tr>
-                    <th>Q. No.</th>
-                    <th>Question</th>
-                    <th>Your Answer</th>
-                    <th>Correct Answer</th>
-                    <th>Status</th>
+                    <th style="width: 5%;">Q. No.</th>
+                    <th style="width: 45%;">Question & All Options</th>
+                    <th style="width: 20%;">Your Answer</th>
+                    <th style="width: 20%;">Correct Answer</th>
+                    <th style="width: 10%;">Status</th>
                 </tr>
             </thead>
             <tbody id="result-table-body"></tbody>
@@ -98,20 +104,6 @@
 </div>
 
 <script>
-const ALLOWED_PHONE_NUMBERS = [
-    "9876543210", "9123456789", "8888888888", "8759966414", "8145053046", 
-    "7421351001", "7421351004", "7421351009", "7421351016", "7421351025", 
-    "7421351036", "7421351049", "7421351064", "7421351081", "7421351100", 
-    "7421351121", "7421351144", "8972752901", "7076550802", "9749402798", 
-    "9874772380", "9093537364", "9382719113", "7001942262", "7478315270", 
-    "9800477643", "7421791001", "7421791004", "7421791009", "7421791016", 
-    "7421791025", "7421791036", "7421791049", "7421791064", "7421791081", 
-    "7421791100", "7421791121", "7421791144", "9088990506", "7029360599", 
-    "8918901391", "8016518417", "9339393254", "6294038967", "8167441990", 
-    "9647585496", "9681442002", "9732051169", "9547033989", "8116090066", 
-    "7364971515", "8370866731"
-];
-
 const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzSCT2dU51XiwA8eJAeunOjwsa40DfBr9bxMFWJsYCyujd3_ctHjWp5T4NX9LW_NStlbA/exec";
 
 const firebaseConfig = {
@@ -178,7 +170,7 @@ const questionsData = [
     { q: "রিট (Writ) জারি করার ক্ষমতা হাইকোর্টের কোন অনুচ্ছেদে রয়েছে?", options: ["A) 32", "B) 136", "C) 214", "D) 226"], ans: "D" },
     { q: "নিচের কোন পরিস্থিতিকে Stagflation বলা হয়?", options: ["A) উচ্চ অর্থনৈতিক প্রবৃদ্ধি + কম মুদ্রাস্ফীতি", "B) উচ্চ মুদ্রাস্ফীতি + উচ্চ বেকারত্ব + দুর্বল অর্থনৈতিক প্রবৃদ্ধি", "C) কম মুদ্রাস্ফীতি + কম বেকারত্ব", "D) মূল্যস্তর হ্রাস + উচ্চ অর্থনৈতিক প্রবৃদ্ধি"], ans: "B" },
     { q: "ভারতে Repo Rate বৃদ্ধি করলে নিম্নলিখিত কোনটি সাধারণত প্রত্যাশিত?", options: ["A) ব্যাংকের ঋণ গ্রহণের খরচ কমে যাবে এবং অর্থের যোগান বাড়বে", "B) ব্যাংকের ঋণ গ্রহণের খরচ বাড়বে এবং ঋণের প্রবাহ কমতে পারে", "C) সরকারের রাজস্ব ঘাটতি সরাসরি কমে যাবে", "D) মুদ্রাস্ফীতি সঙ্গে সঙ্গে শূন্যে নেমে যাবে"], ans: "B" },
-    { q: "PMJDY চালু হয়—", options: ["A) 2012", "B) 2013", "C) 2014", "D) 2015"], ans: "C" },
+    { q: "PMJDY चालू হয়—", options: ["A) 2012", "B) 2013", "C) 2014", "D) 2015"], ans: "C" },
     { q: "‘Disinvestment’ বলতে কী বোঝায়?", options: ["A) নতুন কোম্পানি তৈরি", "B) সরকারি মালিকানাধীন প্রতিষ্ঠানের অংশীদারিত্ব বিক্রি", "C) কর বৃদ্ধি", "D) মুদ্রার অবমূল্যায়ন"], ans: "B" },
     { q: "‘Stagflation’ কোন দুটি পরিস্থিতির সমন্বয়?", options: ["A) উচ্চ বৃদ্ধি ও কম মূল্যস্ফীতি", "B) মূল্যস্ফীতি ও বেকারত্ব/স্থবিরতা", "C) মুদ্রাস্ফীতি ও রপ্তানি বৃদ্ধি", "D) deflation ও পূর্ণ কর্মসংস্থান"], ans: "B" },
     { q: "ভারতে Monetary Policy Committee-তে মোট সদস্য সংখ্যা কত?", options: ["A) 4", "B) 5", "C) 6", "D) 7"], ans: "C" },
@@ -261,13 +253,12 @@ function startTest() {
         return;
     }
 
-    const isAllowed = ALLOWED_PHONE_NUMBERS.some(p => String(p).trim() === phone);
-    if (!isAllowed) {
-        errorDiv.innerText = "Access Denied! Phone number is not eligible for this test.";
+    if (phone.length < 10) {
+        errorDiv.innerText = "Please enter a valid 10-digit phone number.";
         return;
     }
 
-    if (localStorage.getItem("attempted_" + phone)) {
+    if (localStorage.getItem("attempted_mock2_" + phone)) {
         errorDiv.innerText = "Access Denied! You have already attempted this test once.";
         return;
     }
@@ -282,7 +273,7 @@ function startTest() {
         }, 1000);
 
         try {
-            firebase.database().ref("attempts/" + phone).once("value")
+            firebase.database().ref("attempts_mock2/" + phone).once("value")
                 .then(snapshot => {
                     clearTimeout(timeout);
                     if (!hasProceeded) {
@@ -412,11 +403,19 @@ function submitTest() {
             rowClass = "incorrect";
         }
 
+        // Render all 4 options inside the question cell for print & view
+        const optionsListHTML = item.options.map(opt => `<li>${opt}</li>`).join('');
+
         const tr = document.createElement("tr");
         tr.className = rowClass;
         tr.innerHTML = `
             <td>${index + 1}</td>
-            <td>${item.q}</td>
+            <td>
+                <strong>${item.q}</strong>
+                <ul class="all-options-list">
+                    ${optionsListHTML}
+                </ul>
+            </td>
             <td><span class="${userAnsVal === item.ans ? 'correct-text' : (userAnsVal === 'None' ? '' : 'wrong-text')}">${userAnsText}</span></td>
             <td><span class="correct-text">${correctAnsText}</span></td>
             <td>${statusText}</td>
@@ -424,7 +423,7 @@ function submitTest() {
         tableBody.appendChild(tr);
     });
 
-    localStorage.setItem("attempted_" + currentUser.phone, "true");
+    localStorage.setItem("attempted_mock2_" + currentUser.phone, "true");
 
     document.getElementById("score-board").innerHTML = `
         <h3>Student: ${currentUser.name} (${currentUser.phone})</h3>
@@ -452,8 +451,8 @@ function submitTest() {
 function saveToFirebase(payload) {
     if (firebaseInitialized) {
         try {
-            firebase.database().ref("results/" + payload.phone).set(payload);
-            firebase.database().ref("attempts/" + payload.phone).set(true);
+            firebase.database().ref("results_mock2/" + payload.phone).set(payload);
+            firebase.database().ref("attempts_mock2/" + payload.phone).set(true);
         } catch (e) {
             console.error("Firebase save failed:", e);
         }
