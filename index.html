@@ -258,9 +258,10 @@ function startTest() {
         return;
     }
 
-    if (localStorage.getItem("attempted_mock2_" + phone)) {
-        errorDiv.innerText = "Access Denied! You have already attempted this test once.";
-        return;
+   let currentAttempts = parseInt(localStorage.getItem("attempts_" + phone) || "0", 10);
+        if (currentAttempts >= 20) {
+            errorMsg.innerText = "You have reached the maximum limit of 20 attempts for this test.";
+            return;
     }
 
     if (firebaseInitialized) {
